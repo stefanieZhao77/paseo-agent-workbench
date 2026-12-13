@@ -1,0 +1,16 @@
+import { defineSettings } from '@getpaseo/plugin';
+import { z } from 'zod';
+import { baseCard } from './board';
+
+ import {trackingSchema} from './tracking-rpc';
+const target=z.object({serverId:z.string(),workspaceId:z.string(),directory:z.string(),model:z.string()});
+const legacy=z.object({version:z.number().int(),phase:z.enum(['draft','needs-info','pending','approved','starting','running','review','done']),goal:z.string(),handoff:z.string(),role:z.string(),target:target.optional(),approved:z.string().optional(),runTag:z.string().optional(),agentId:z.string().optional(),evidence:z.string().optional()});
+const role=z.object({id:z.string(),name:z.string(),provider:z.string(),scope:z.string(),deliverable:z.string(),skills:z.string(),effort:z.string().min(1).optional()});
+const place=z.object({serverId:z.string(),workspaceId:z.string(),directory:z.string(),label:z.string(),projectId:z.string().optional()});
+const inputFile=z.object({id:z.string().regex(/^[0-9a-f]{64}$/),name:z.string().min(1).max(160),mime:z.enum(['image/png','image/jpeg','image/webp','text/plain']),bytes:z.number().int().min(1).max(4*1024*1024),kind:z.enum(['image','text'])});
+const taskSchedule=z.object({kind:z.enum(['start','reply']),nextAt:z.number().int().positive(),remaining:z.number().int().min(0).max(100).nullable(),intervalMin:z.number().int().min(15).max(43200).optional(),note:z.string().max(500).optional(),armedRev:z.number().int(),binding:z.string().max(5000),last:z.object({at:z.number().int().positive(),result:z.enum(['reserved','missed'])}).optional()}).refine(x=>x.intervalMin===undefined?x.remaining!==null&&x.remaining<=1:x.kind==='reply');
+const task=z.object({schedule:taskSchedule.optional(),runTracking:trackingSchema.optional(),id:z.string(),rev:z.number().int(),state:z.enum(['backlog','pending','approved','starting','running','review','done','failed']),title:z.string(),goal:z.string(),handoff:z.string(),due:z.string(),sourceId:z.string(),sourceSession:z.object({agentId:z.string().min(1),title:z.string().min(1),place}).optional(),role:role.optional(),model:z.string().optional(),effort:z.string().min(1).optional(),sessionMode:z.enum(['new','continue']).optional(),resumeId:z.string().optional(),resumeUpdatedAt:z.string().optional(),linkedRunId:z.string().optional(),place:place.optional(),approval:z.string().optional(),tag:z.string().optional(),agentId:z.string().optional(),evidence:z.string().optional(),rework:z.boolean().optional(),completedAt:z.string().optional(),archivedAt:z.string().optional(),reviewTurnAt:z.number().int().positive().optional(),nativeFollowupAt:z.number().int().positive().optional(),claim:z.object({serverId:z.string(),workspaceId:z.string(),agentId:z.string(),sourceTaskId:z.string(),claimedAt:z.string()}).optional(),claimSuppressed:z.boolean().optional(),attachments:z.array(inputFile).max(5).optional(),links:z.array(z.object({serverId:z.string(),id:z.string(),title:z.string()})).optional()});
+export const boardSettings=defineSettings({id:'team-board-pilot',scope:'host',version:1,schema:z.object({localePreference:z.enum(['system','zh-CN','en']).optional(),proposalPilotHost:z.string().optional(),hiddenRolePresets:z.array(z.string()).max(4).optional(),card:legacy.default(baseCard),board:z.object({roles:z.array(role),tasks:z.array(task)}).default({roles:[],tasks:[]})})});
+
+
+

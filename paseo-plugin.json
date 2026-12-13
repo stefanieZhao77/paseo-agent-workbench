@@ -1,0 +1,8 @@
+{
+  "id": "handoff-lab",
+  "name": "Agent Workbench",
+  "description": "Manage agent tasks across hosts, approve individual runs, and review results in the original workspace.",
+  "requirements": {
+    "paseo": ">=0.18.2"
+  }
+}
